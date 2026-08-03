@@ -38,7 +38,7 @@ def seed_admin_user():
                 email=f"{admin_username}@fitmanage.local", 
                 telefono="+0000000000",
                 rol="SUPERADMIN",
-                hashed_password=get_password_hash(admin_password)
+                hashed_password=get_password_hash(admin_password[:72])
             )
             session.add(admin_user)
             session.commit()
