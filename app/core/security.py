@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 from passlib.context import CryptContext
 from jose import jwt
+from cryptography.fernet import Fernet
 
 # Cargar configuración desde el entorno
 SECRET_KEY = os.getenv("SECRET_KEY")
