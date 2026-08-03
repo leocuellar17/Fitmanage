@@ -142,12 +142,15 @@
         </nav>
         
         <div class="p-6">
-            <div class="bg-base rounded-2xl p-4 border border-white/5 flex items-center gap-4">
-                <div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-base font-bold">A</div>
+            <div @click="loginModal.show = true" class="bg-base rounded-2xl p-4 border border-white/5 flex items-center gap-4 cursor-pointer hover:bg-white/10 transition-colors">
+                <div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-base font-bold" x-text="token ? 'A' : '?'">A</div>
                 <div>
-                    <p class="text-white text-sm font-semibold">Administrador</p>
-                    <p class="text-xs text-secondary">Sistema Operativo</p>
+                    <p class="text-white text-sm font-semibold" x-text="token ? 'Administrador' : 'Iniciar Sesión'">Administrador</p>
+                    <p class="text-xs text-secondary" x-text="token ? 'Sistema Operativo' : 'Clic aquí para acceder'">Sistema Operativo</p>
                 </div>
+                <button x-show="token" @click.stop="logout()" class="ml-auto text-danger hover:text-white p-2" title="Cerrar sesión">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                </button>
             </div>
         </div>
     </aside>
@@ -577,6 +580,9 @@
                 stats: { totalSocios: 0, activas: 0, vencidas: 0, ingresos: 0, retencion: 0, churn: 0 },
                 peakHoursData: null,
                 
+                loginModal: { show: false, username: '', password: '', error: '' },
+                token: null,
+                
                 nuevoSocio: { nombre: '', telefono: '', email: '' },
                 nuevoPlan: { nombre: '', precio: '', duracion_dias: 30, limite_clases: '' },
                 nuevaMembresia: { usuario_id: '', plan_id: '', fecha_inicio: new Date().toISOString().split('T')[0] },
@@ -590,9 +596,67 @@
                 checkinOverlay: { show: false, permitido: false, titulo: '', mensaje: '', usuario: '', plan: '', clases: null, fecha_fin: '' },
 
                 init() {
-                    this.fetchData();
+                    this.token = localStorage.getItem('fitmanage_token');
+                    if (!this.token) {
+                        this.loginModal.show = true;
+                    } else {
+                        this.fetchData();
+                    }
                     // Setup chart once DOM is ready
                     setTimeout(() => { this.initChart(); }, 100);
+                },
+
+                async login() {
+                    this.loginModal.error = '';
+                    try {
+                        const formData = new URLSearchParams();
+                        formData.append('username', this.loginModal.username);
+                        formData.append('password', this.loginModal.password);
+                        
+                        const res = await fetch(`${this.apiBase}/auth/login`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                            body: formData
+                        });
+                        
+                        if (res.ok) {
+                            const data = await res.json();
+                            this.token = data.access_token;
+                            localStorage.setItem('fitmanage_token', this.token);
+                            this.loginModal.show = false;
+                            this.loginModal.password = '';
+                            this.fetchData();
+                        } else {
+                            this.loginModal.error = 'Credenciales incorrectas';
+                        }
+                    } catch (e) {
+                        this.loginModal.error = 'Error de red al iniciar sesión';
+                    }
+                },
+
+                logout() {
+                    this.token = null;
+                    localStorage.removeItem('fitmanage_token');
+                    this.loginModal.username = '';
+                    this.loginModal.password = '';
+                    this.loginModal.show = true;
+                },
+
+                async safeFetch(url, options = {}) {
+                    try {
+                        if (this.token) {
+                            options.headers = { ...options.headers, 'Authorization': `Bearer ${this.token}` };
+                        }
+                        const r = await fetch(url, options);
+                        if (!r.ok) {
+                            const errText = await r.text();
+                            console.log("Error API Completo:", { status: r.status, url: url, response: errText });
+                        }
+                        return r;
+                    } catch (e) {
+                        console.log("Error de Red:", e);
+                        return null;
+                    }
                 },
 
                 changeView(newView) {
@@ -612,24 +676,10 @@
                         // En la FASE 1 se crearon routers para membresias, asumo existen los GET correspondientes.
                         // Usamos Promise.allSettled para simular y recuperar de posibles 404 si la API aún no los tiene completos.
                         
-                        const safeFetch = async (url) => {
-                            try {
-                                const r = await fetch(url);
-                                if (!r.ok) {
-                                    const errText = await r.text();
-                                    console.log("Error API Completo:", { status: r.status, url: url, response: errText });
-                                }
-                                return r;
-                            } catch (e) {
-                                console.log("Error de Red:", e);
-                                return null;
-                            }
-                        };
-                        
                         const [resSocios, resPlanes, resMembresias] = await Promise.all([
-                            safeFetch(`${this.apiBase}/usuarios/`),
-                            safeFetch(`${this.apiBase}/planes/`),
-                            safeFetch(`${this.apiBase}/membresias/`)
+                            this.safeFetch(`${this.apiBase}/usuarios/`),
+                            this.safeFetch(`${this.apiBase}/planes/`),
+                            this.safeFetch(`${this.apiBase}/membresias/`)
                         ]);
 
                         if (resSocios && resSocios.ok) {
@@ -698,9 +748,9 @@
                 async fetchAnalytics() {
                     try {
                         const [resPeak, resCash, resRet] = await Promise.all([
-                            fetch(`${this.apiBase}/admin/analytics/peak-hours`).catch(()=>null),
-                            fetch(`${this.apiBase}/admin/analytics/cash-flow?periodo=mensual`).catch(()=>null),
-                            fetch(`${this.apiBase}/admin/analytics/retention`).catch(()=>null)
+                            this.safeFetch(`${this.apiBase}/admin/analytics/peak-hours`),
+                            this.safeFetch(`${this.apiBase}/admin/analytics/cash-flow?periodo=mensual`),
+                            this.safeFetch(`${this.apiBase}/admin/analytics/retention`)
                         ]);
                         
                         if (resPeak && resPeak.ok) {
@@ -1147,4 +1197,33 @@
         });
     </script>
 </body>
+
+    <!-- Login Modal -->
+    <div x-show="loginModal.show" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm" x-cloak>
+        <div class="bg-surface rounded-3xl p-8 max-w-md w-full border border-white/5 shadow-2xl" @click.stop>
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-extrabold tracking-tighter text-white flex justify-center items-center gap-2 mb-2">
+                    FIT<span class="text-primary">MANAGE</span>
+                </h1>
+                <p class="text-secondary text-sm">Inicio de Sesión Administrativo</p>
+            </div>
+
+            <div x-show="loginModal.error" class="bg-danger/20 text-danger border border-danger/30 rounded-lg p-3 mb-6 text-sm text-center font-medium" x-text="loginModal.error">
+            </div>
+
+            <form @submit.prevent="login" class="space-y-6">
+                <div>
+                    <label class="block text-secondary text-xs font-bold uppercase tracking-wider mb-2">Usuario</label>
+                    <input type="text" x-model="loginModal.username" required class="input-glow" placeholder="admin">
+                </div>
+                <div>
+                    <label class="block text-secondary text-xs font-bold uppercase tracking-wider mb-2">Contraseña</label>
+                    <input type="password" x-model="loginModal.password" required class="input-glow" placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn-primary w-full mt-4 flex justify-center">
+                    Acceder al Sistema
+                </button>
+            </form>
+        </div>
+    </div>
 </html>
