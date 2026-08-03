@@ -712,7 +712,7 @@
                     } catch (err) {
                         // FALLBACK A DATOS SIMULADOS PARA DEMOSTRACIÓN DE UI SI EL BACKEND NO ESTÁ COMPLETO/ACTIVO
                         console.warn("Usando datos simulados. Error API:", err);
-                        this.apiError = 'Conectado en modo local (Datos simulados). Asegúrate de que FastAPI (uvicorn) esté corriendo en el puerto 8000 y tenga los endpoints GET listos.';
+                        this.apiError = 'Error de conexión con la API (https://fitmanage-api.onrender.com). Mostrando datos simulados temporalmente.';
                         
                         this.socios = [
                             { id: 'uuid-1', nombre: 'Carlos Mendoza', telefono: '+1 555-0199', qr_token: 'fit-qr-a1b2c3d4' },
