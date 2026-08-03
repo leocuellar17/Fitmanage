@@ -28,14 +28,28 @@ def seed_admin_user():
     admin_password = os.getenv("ADMIN_PASSWORD", "admin123")
     
     with Session(engine) as session:
+        # PARCHE: Corregir dominio de correo inválido para Pydantic
+        bad_email = f"{admin_username}@fitmanage.local"
+        good_email = f"{admin_username}@fitmanage.com"
+        
+        legacy_admin = session.exec(
+            select(Usuario).where(Usuario.email == bad_email)
+        ).first()
+        
+        if legacy_admin:
+            legacy_admin.email = good_email
+            session.add(legacy_admin)
+            session.commit()
+            logger.info(f"🔧 Parche aplicado: Email de administrador actualizado a '{good_email}'.")
+
         existing_admin = session.exec(
-            select(Usuario).where((Usuario.nombre == admin_username) | (Usuario.email == admin_username))
+            select(Usuario).where((Usuario.nombre == admin_username) | (Usuario.email == good_email))
         ).first()
         
         if not existing_admin:
             admin_user = Usuario(
                 nombre=admin_username,
-                email=f"{admin_username}@fitmanage.local", 
+                email=good_email, 
                 telefono="+0000000000",
                 rol="SUPERADMIN",
                 hashed_password=get_password_hash(admin_password[:72])
