@@ -13,3 +13,4 @@ fastapi-mail
 jinja2
 transitions
 cryptography
+python-multipart
