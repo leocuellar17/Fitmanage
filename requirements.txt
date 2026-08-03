@@ -8,9 +8,10 @@ psycopg2-binary
 python-dotenv
 pytz
 python-jose[cryptography]
-passlib[bcrypt]
+passlib
 fastapi-mail
 jinja2
 transitions
 cryptography
 python-multipart
+bcrypt==3.2.2
