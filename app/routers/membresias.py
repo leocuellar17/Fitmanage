@@ -12,6 +12,15 @@ from app.models import Pago, PagoCreate, PagoRead
 logger = logging.getLogger("fitmanage.membresias")
 router = APIRouter(prefix="/membresias", tags=["Membresias y Pagos"])
 
+from typing import List
+from sqlmodel import select
+
+@router.get("/", response_model=List[MembresiaRead])
+def get_membresias(session: Session = Depends(get_session)):
+    membresias = session.exec(select(Membresia)).all()
+    return membresias
+
+
 @router.post("/", response_model=MembresiaRead, status_code=status.HTTP_201_CREATED)
 def create_membresia(membresia: MembresiaCreate, session: Session = Depends(get_session)):
     try:

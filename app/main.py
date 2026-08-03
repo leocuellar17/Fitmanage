@@ -86,14 +86,14 @@ app.add_middleware(
 
 # ── Routers ──────────────────────────────────
 app.include_router(router_auth.router)
-app.include_router(usuarios.router, dependencies=[Depends(core_auth.get_current_user)])
-app.include_router(planes.router, dependencies=[Depends(core_auth.get_current_user)])
-app.include_router(membresias.router, dependencies=[Depends(core_auth.get_current_user)])
-app.include_router(checkin.router, dependencies=[Depends(core_auth.get_current_user)])
-app.include_router(jobs.router, dependencies=[Depends(core_auth.get_current_user)])
-app.include_router(notifications.router, dependencies=[Depends(core_auth.get_current_user)])
-app.include_router(analytics.router, dependencies=[Depends(core_auth.get_current_user)])
-app.include_router(reports.router, dependencies=[Depends(core_auth.get_current_user)])
+app.include_router(usuarios.router)
+app.include_router(planes.router)
+app.include_router(membresias.router)
+app.include_router(checkin.router)
+app.include_router(jobs.router)
+app.include_router(notifications.router)
+app.include_router(analytics.router)
+app.include_router(reports.router)
 
 # ── Dashboard SPA ────────────────────────────
 @app.get("/", response_class=HTMLResponse, tags=["Admin Dashboard"])

@@ -612,10 +612,24 @@
                         // En la FASE 1 se crearon routers para membresias, asumo existen los GET correspondientes.
                         // Usamos Promise.allSettled para simular y recuperar de posibles 404 si la API aún no los tiene completos.
                         
+                        const safeFetch = async (url) => {
+                            try {
+                                const r = await fetch(url);
+                                if (!r.ok) {
+                                    const errText = await r.text();
+                                    console.log("Error API Completo:", { status: r.status, url: url, response: errText });
+                                }
+                                return r;
+                            } catch (e) {
+                                console.log("Error de Red:", e);
+                                return null;
+                            }
+                        };
+                        
                         const [resSocios, resPlanes, resMembresias] = await Promise.all([
-                            fetch(`${this.apiBase}/usuarios/`).catch(()=>null),
-                            fetch(`${this.apiBase}/planes/`).catch(()=>null),
-                            fetch(`${this.apiBase}/membresias/`).catch(()=>null)
+                            safeFetch(`${this.apiBase}/usuarios/`),
+                            safeFetch(`${this.apiBase}/planes/`),
+                            safeFetch(`${this.apiBase}/membresias/`)
                         ]);
 
                         if (resSocios && resSocios.ok) {
