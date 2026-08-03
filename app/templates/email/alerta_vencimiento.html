@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Alerta de Vencimiento</title>
+    <style>
+        body {
+            font-family: 'Montserrat', 'Inter', sans-serif;
+            background-color: #141408;
+            margin: 0;
+            padding: 20px;
+            color: #e6e3ce;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #202013;
+            border-radius: 24px;
+            overflow: hidden;
+            border: 1px solid #484831;
+        }
+
+        .header {
+            background-color: #93000a;
+            color: #ffdad6;
+            text-align: center;
+            padding: 24px;
+        }
+
+        .header h2 {
+            margin: 0;
+            font-weight: 800;
+            font-size: 24px;
+        }
+
+        .content {
+            padding: 32px;
+            text-align: center;
+        }
+
+        .alert-box {
+            background-color: #1c1c0f;
+            border-left: 4px solid #ffb4ab;
+            padding: 20px;
+            margin: 24px 0;
+            text-align: left;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .btn-renew {
+            display: inline-block;
+            background-color: #cbce00;
+            color: #1c1d00;
+            text-decoration: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-weight: bold;
+            margin-top: 24px;
+            font-size: 16px;
+        }
+
+        .footer {
+            background-color: #0f0f04;
+            text-align: center;
+            padding: 20px;
+            font-size: 12px;
+            color: #939277;
+        }
+
+        strong {
+            color: #ffffff;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>ACCIÓN REQUERIDA</h2>
+        </div>
+        <div class="content">
+            <p>Hola <strong>{{ nombre }}</strong>,</p>
+            <p>Tu ciclo de entrenamiento actual está por finalizar.</p>
+
+            <div class="alert-box">
+                <p style="margin: 5px 0; color: #cac8aa;">Fecha de corte: <strong style="color: #ffb4ab;">{{ fecha_fin
+                        }}</strong></p>
+                {% if clases_restantes is not none %}
+                <p style="margin: 5px 0; color: #cac8aa;">Clases disponibles: <strong style="color: #ffffff;">{{
+                        clases_restantes }}</strong></p>
+                {% endif %}
+            </div>
+
+            <p>Mantén el ritmo y no pierdas tu progreso. Pasa por recepción en tu próximo entreno para renovar.</p>
+
+            <a href="#" class="btn-renew">Renovar Membresía</a>
+        </div>
+        <div class="footer">
+            <p>&copy; 2026 FitManage / NSM FIT.</p>
+        </div>
+    </div>
+</body>
+
+</html>

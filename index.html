@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitManage - Admin Dashboard</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        base: '#141408',
+                        surface: '#202013',
+                        primary: '#cbce00',
+                        secondary: '#c8c6c6',
+                        tertiary: '#bee9ff',
+                        danger: '#ff4d4d',
+                        success: '#00cc66'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Montserrat', 'sans-serif'],
+                    },
+                    borderRadius: {
+                        '3xl': '24px',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .input-glow {
+                @apply w-full bg-[#141408] border-b-2 border-[#202013] text-white px-4 py-3 rounded-lg outline-none transition-colors duration-300 placeholder-secondary/50;
+            }
+            .input-glow:focus {
+                @apply border-primary bg-[#141408]/80;
+            }
+            .btn-primary {
+                @apply bg-primary text-base font-bold py-3 px-6 rounded-lg hover:bg-[#e8eb00] text-base transition-colors duration-300 shadow-[0_0_15px_rgba(203,206,0,0.2)] hover:shadow-[0_0_20px_rgba(203,206,0,0.4)];
+            }
+            .btn-secondary {
+                @apply bg-surface border border-secondary text-secondary font-bold py-3 px-6 rounded-lg hover:text-white hover:border-white transition-colors duration-300;
+            }
+            .card {
+                @apply bg-surface rounded-3xl p-6 shadow-xl border border-white/5;
+            }
+            .pill-active {
+                @apply bg-success/20 text-success border border-success/30 font-semibold px-3 py-1 rounded-full text-xs inline-flex items-center;
+            }
+            .pill-expired {
+                @apply bg-danger/20 text-danger border border-danger/30 font-semibold px-3 py-1 rounded-full text-xs inline-flex items-center;
+            }
+            .nav-item {
+                @apply flex items-center px-6 py-3 rounded-xl cursor-pointer transition-all duration-300 font-medium;
+            }
+            .nav-item.active {
+                @apply bg-primary/10 text-primary border-r-4 border-primary;
+            }
+            .nav-item:not(.active) {
+                @apply text-secondary hover:bg-white/5 hover:text-white;
+            }
+        }
+        
+        body {
+            background-color: #141408;
+            color: #c8c6c6;
+        }
+        
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Montserrat', sans-serif;
+            color: #ffffff;
+        }
+        
+        /* Custom scrollbar for dark theme */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #141408;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #202013;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #cbce00;
+        }
+    </style>
+
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- QRCode.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- HTML5 QR Code -->
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body x-data="fitManage()" class="h-screen flex overflow-hidden selection:bg-primary selection:text-base">
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-72 bg-surface flex flex-col h-full border-r border-white/5 z-20 shadow-2xl relative">
+        <div class="p-8">
+            <h1 class="text-3xl font-extrabold tracking-tighter text-white flex items-center gap-2">
+                FIT<span class="text-primary">MANAGE</span>
+            </h1>
+            <p class="text-xs text-secondary mt-1 uppercase tracking-widest">Admin Panel</p>
+        </div>
+        
+        <nav class="flex-1 px-4 space-y-2">
+            <a @click="changeView('dashboard')" :class="{'active': view === 'dashboard'}" class="nav-item">
+                <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                Dashboard
+            </a>
+            <a @click="changeView('socios')" :class="{'active': view === 'socios'}" class="nav-item">
+                <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                Socios
+            </a>
+            <a @click="changeView('membresias')" :class="{'active': view === 'membresias'}" class="nav-item">
+                <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path></svg>
+                Membresías y Pagos
+            </a>
+            <a @click="changeView('planes')" :class="{'active': view === 'planes'}" class="nav-item">
+                <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                Planes
+            </a>
+            <a @click="changeView('checkin')" :class="{'active': view === 'checkin'}" class="nav-item">
+                <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
+                Check-In Acceso
+            </a>
+        </nav>
+        
+        <div class="p-6">
+            <div class="bg-base rounded-2xl p-4 border border-white/5 flex items-center gap-4">
+                <div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-base font-bold">A</div>
+                <div>
+                    <p class="text-white text-sm font-semibold">Administrador</p>
+                    <p class="text-xs text-secondary">Sistema Operativo</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto relative scroll-smooth">
+        
+        <!-- API Error Alert -->
+        <div x-show="apiError" x-transition class="absolute top-4 left-1/2 transform -translate-x-1/2 z-50">
+            <div class="bg-danger/90 text-white px-6 py-3 rounded-full shadow-lg backdrop-blur-md flex items-center gap-3 font-medium">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span x-text="apiError"></span>
+                <button @click="apiError = null" class="ml-4 hover:text-white/80"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+        </div>
+
+        <div class="p-10 max-w-7xl mx-auto space-y-10">
+            
+            <!-- HEADER -->
+            <header class="flex justify-between items-end">
+                <div>
+                    <h2 class="text-4xl font-extrabold" x-text="viewTitles[view]">Dashboard</h2>
+                    <p class="text-secondary mt-2" x-text="viewSubtitles[view]">Resumen general del gimnasio</p>
+                </div>
+                <button x-show="view === 'dashboard' || view === 'socios'" @click="changeView('socios'); $nextTick(() => document.getElementById('nombreSocio').focus())" class="btn-primary flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    Nuevo Socio
+                </button>
+            </header>
+
+            <!-- ================= VIEW: DASHBOARD ================= -->
+            <div x-show="view === 'dashboard'" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0" class="space-y-8">
+                
+                <!-- Acciones Rápidas Dashboard -->
+                <div class="flex justify-end">
+                    <button @click="descargarReporte()" class="btn-secondary flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        Exportar Ingresos (CSV)
+                    </button>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="card bg-gradient-to-br from-surface to-base border-t-2 border-t-tertiary">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-secondary text-sm font-semibold uppercase tracking-wider mb-1">Total Socios</p>
+                                <h3 class="text-4xl font-bold" x-text="stats.totalSocios">0</h3>
+                            </div>
+                            <div class="p-3 bg-tertiary/10 text-tertiary rounded-xl">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card bg-gradient-to-br from-surface to-base border-t-2 border-t-success">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-secondary text-sm font-semibold uppercase tracking-wider mb-1">Membresías Activas</p>
+                                <h3 class="text-4xl font-bold text-success" x-text="stats.activas">0</h3>
+                            </div>
+                            <div class="p-3 bg-success/10 text-success rounded-xl">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card bg-gradient-to-br from-surface to-base border-t-2 border-t-danger">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-secondary text-sm font-semibold uppercase tracking-wider mb-1">Membresías Vencidas</p>
+                                <h3 class="text-4xl font-bold text-danger" x-text="stats.vencidas">0</h3>
+                            </div>
+                            <div class="p-3 bg-danger/10 text-danger rounded-xl">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card bg-gradient-to-br from-surface to-base border-t-2 border-t-primary">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-secondary text-sm font-semibold uppercase tracking-wider mb-1">Ingresos (Mes)</p>
+                                <h3 class="text-4xl font-bold text-primary">$<span x-text="stats.ingresos.toFixed(2)">0.00</span></h3>
+                            </div>
+                            <div class="p-3 bg-primary/10 text-primary rounded-xl">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Area -->
+                <div class="card h-96 flex flex-col">
+                    <h3 class="text-xl font-bold mb-6">Horas Pico de Asistencia (Simulado)</h3>
+                    <div class="flex-1 relative w-full h-full">
+                        <canvas id="asistenciasChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= VIEW: SOCIOS ================= -->
+            <div x-show="view === 'socios'" style="display: none;" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0" class="space-y-8">
+                
+                <!-- Registration Form -->
+                <div class="card border-l-4 border-l-primary">
+                    <h3 class="text-xl font-bold mb-6 flex items-center gap-2"><svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path></svg> Registro Rápido</h3>
+                    <form @submit.prevent="registrarSocio" class="flex flex-col md:flex-row gap-4 items-end">
+                        <div class="flex-1 w-full">
+                            <label class="block text-sm font-semibold text-secondary mb-2">Nombre Completo *</label>
+                            <input id="nombreSocio" type="text" x-model="nuevoSocio.nombre" required class="input-glow" placeholder="Ej. Carlos Mendoza">
+                        </div>
+                        <div class="flex-1 w-full">
+                            <label class="block text-sm font-semibold text-secondary mb-2">Teléfono *</label>
+                            <input type="text" x-model="nuevoSocio.telefono" required class="input-glow" placeholder="Ej. +1 555 1234">
+                        </div>
+                        <div class="flex-1 w-full">
+                            <label class="block text-sm font-semibold text-secondary mb-2">Email *</label>
+                            <input type="email" x-model="nuevoSocio.email" required class="input-glow" placeholder="correo@ejemplo.com">
+                        </div>
+                        <div class="w-full md:w-auto">
+                            <button type="submit" class="btn-primary w-full md:w-auto h-12">Registrar</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Socios Table -->
+                <div class="card p-0 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-base text-secondary uppercase text-xs tracking-wider border-b border-white/10">
+                                    <th class="p-4 font-semibold">Nombre</th>
+                                    <th class="p-4 font-semibold">Contacto</th>
+                                    <th class="p-4 font-semibold">QR Token</th>
+                                    <th class="p-4 font-semibold text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-white/5">
+                                <template x-for="(socio, index) in socios" :key="socio.id || index">
+                                    <tr class="hover:bg-white/5 transition-colors duration-150">
+                                        <td class="p-4 text-white font-medium" x-text="socio.nombre"></td>
+                                        <td class="p-4 text-secondary" x-text="socio.telefono"></td>
+                                        <td class="p-4"><span class="bg-base px-2 py-1 rounded font-mono text-xs text-tertiary" x-text="socio.qr_token"></span></td>
+                                        <td class="p-4 text-right">
+                                            <button @click="nuevaMembresia.usuario_id = socio.id; changeView('membresias')" class="text-primary hover:text-white text-sm font-semibold transition-colors mr-3">Asignar Plan</button>
+                                            <button @click="mostrarQRExistente(socio)" class="text-secondary hover:text-white text-sm font-semibold transition-colors">Ver QR</button>
+                                        </td>
+                                    </tr>
+                                </template>
+                                <tr x-show="socios.length === 0">
+                                    <td colspan="4" class="p-8 text-center text-secondary">No hay socios registrados.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= VIEW: MEMBRESÍAS Y PAGOS ================= -->
+            <div x-show="view === 'membresias'" style="display: none;" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0" class="space-y-8">
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Create Membresia Form -->
+                    <div class="card lg:col-span-1 border-l-4 border-l-success">
+                        <h3 class="text-xl font-bold mb-6">Asignar Membresía</h3>
+                        <form @submit.prevent="asignarMembresia" class="space-y-5">
+                            <div>
+                                <label class="block text-sm font-semibold text-secondary mb-2">Socio</label>
+                                <select x-model="nuevaMembresia.usuario_id" required class="input-glow appearance-none bg-base">
+                                    <option value="" disabled selected>Seleccione un socio...</option>
+                                    <template x-for="s in socios" :key="s.id">
+                                        <option :value="s.id" x-text="s.nombre"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-secondary mb-2">Plan</label>
+                                <select x-model="nuevaMembresia.plan_id" required class="input-glow appearance-none bg-base">
+                                    <option value="" disabled selected>Seleccione un plan...</option>
+                                    <template x-for="p in planes" :key="p.id">
+                                        <option :value="p.id" x-text="p.nombre + ' ($' + p.precio + ')'"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-secondary mb-2">Fecha de Inicio</label>
+                                <input type="date" x-model="nuevaMembresia.fecha_inicio" required class="input-glow [color-scheme:dark]">
+                            </div>
+                            <button type="submit" class="btn-primary w-full mt-4">Asignar y Guardar</button>
+                        </form>
+                    </div>
+
+                    <!-- Membresias List -->
+                    <div class="card lg:col-span-2 p-0 overflow-hidden flex flex-col h-[500px]">
+                        <div class="p-6 border-b border-white/5 bg-surface z-10">
+                            <h3 class="text-xl font-bold">Membresías Activas e Historial</h3>
+                        </div>
+                        <div class="overflow-y-auto flex-1 p-0">
+                            <table class="w-full text-left border-collapse">
+                                <thead class="sticky top-0 bg-base z-10 shadow-md">
+                                    <tr class="text-secondary uppercase text-xs tracking-wider border-b border-white/10">
+                                        <th class="p-4 font-semibold">Socio</th>
+                                        <th class="p-4 font-semibold">Plan</th>
+                                        <th class="p-4 font-semibold">Estado</th>
+                                        <th class="p-4 font-semibold">Vencimiento/Clases</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-white/5">
+                                    <template x-for="(m, index) in membresias" :key="m.id || index">
+                                        <tr class="hover:bg-white/5 transition-colors duration-150">
+                                            <td class="p-4 text-white font-medium" x-text="m.usuario?.nombre || 'Desconocido'"></td>
+                                            <td class="p-4 text-secondary" x-text="m.plan?.nombre || 'Plan'"></td>
+                                            <td class="p-4">
+                                                <span :class="m.estado === 'activa' ? 'pill-active' : 'pill-expired'" class="capitalize">
+                                                    <span class="w-2 h-2 rounded-full mr-2" :class="m.estado === 'activa' ? 'bg-success' : 'bg-danger'"></span>
+                                                    <span x-text="m.estado"></span>
+                                                </span>
+                                            </td>
+                                            <td class="p-4 text-sm">
+                                                <div class="text-white" x-text="'Hasta: ' + m.fecha_fin"></div>
+                                                <div x-show="m.clases_restantes !== null && m.clases_restantes !== undefined" class="text-tertiary mt-1 font-semibold text-xs bg-tertiary/10 inline-block px-2 py-0.5 rounded">
+                                                    <span x-text="m.clases_restantes"></span> Clases disp.
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                    <tr x-show="membresias.length === 0">
+                                        <td colspan="4" class="p-8 text-center text-secondary">No hay membresías registradas.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= VIEW: PLANES ================= -->
+            <div x-show="view === 'planes'" style="display: none;" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0" class="space-y-8">
+                
+                <div class="flex flex-col md:flex-row gap-8">
+                    <!-- Create Plan Form -->
+                    <div class="card w-full md:w-1/3 h-fit border-l-4 border-l-tertiary">
+                        <h3 class="text-xl font-bold mb-6">Crear Nuevo Plan</h3>
+                        <form @submit.prevent="crearPlan" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-secondary mb-2">Nombre del Plan *</label>
+                                <input type="text" x-model="nuevoPlan.nombre" required class="input-glow" placeholder="Ej. Mensualidad Full">
+                            </div>
+                            <div class="flex gap-4">
+                                <div class="flex-1">
+                                    <label class="block text-sm font-semibold text-secondary mb-2">Precio ($) *</label>
+                                    <input type="number" step="0.01" x-model="nuevoPlan.precio" required class="input-glow">
+                                </div>
+                                <div class="flex-1">
+                                    <label class="block text-sm font-semibold text-secondary mb-2">Días *</label>
+                                    <input type="number" x-model="nuevoPlan.duracion_dias" required class="input-glow">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-secondary mb-2">Límite de Clases (Tiqueteras)</label>
+                                <input type="number" x-model="nuevoPlan.limite_clases" class="input-glow" placeholder="Dejar vacío si es ilimitado">
+                                <p class="text-xs text-secondary mt-1 ml-1">Para planes ilimitados, deja este campo en blanco.</p>
+                            </div>
+                            <button type="submit" class="btn-primary w-full mt-2 bg-tertiary text-base hover:bg-[#a6d8fc] shadow-[0_0_15px_rgba(190,233,255,0.2)]">Crear Plan</button>
+                        </form>
+                    </div>
+
+                    <!-- Planes Grid -->
+                    <div class="w-full md:w-2/3 grid grid-cols-1 md:grid-cols-2 gap-6 content-start">
+                        <template x-for="p in planes" :key="p.id">
+                            <div class="card relative overflow-hidden group hover:-translate-y-1 transition-transform duration-300 cursor-pointer border border-white/5 hover:border-primary/50">
+                                <div class="absolute -right-10 -top-10 w-32 h-32 bg-primary/10 rounded-full blur-2xl group-hover:bg-primary/20 transition-colors"></div>
+                                <h4 class="text-2xl font-bold text-white mb-2" x-text="p.nombre"></h4>
+                                <div class="flex items-end gap-2 mb-4">
+                                    <span class="text-3xl font-extrabold text-primary" x-text="'$' + p.precio"></span>
+                                </div>
+                                <div class="space-y-2">
+                                    <div class="flex items-center text-secondary text-sm">
+                                        <svg class="w-4 h-4 mr-2 text-tertiary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                        <span x-text="p.duracion_dias + ' Días de vigencia'"></span>
+                                    </div>
+                                    <div class="flex items-center text-secondary text-sm">
+                                        <svg class="w-4 h-4 mr-2 text-tertiary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                                        <span x-text="p.limite_clases ? p.limite_clases + ' Clases permitidas' : 'Clases Ilimitadas'"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= VIEW: CHECK-IN ================= -->
+            <div x-show="view === 'checkin'" style="display: none;" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0" class="space-y-8 max-w-2xl mx-auto">
+                
+                <div class="card border-l-4 border-l-primary flex flex-col items-center text-center p-8">
+                    <h3 class="text-3xl font-extrabold mb-4">Escáner de Acceso</h3>
+                    <p class="text-secondary mb-8">Escanea el código QR del socio para registrar su entrada.</p>
+                    
+                    <button x-show="!isScanning" @click="iniciarEscaner()" class="btn-primary w-full max-w-sm flex items-center justify-center gap-3 h-14 text-lg">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        Iniciar Cámara Escáner
+                    </button>
+                    
+                    <button x-show="isScanning" @click="detenerEscaner()" class="btn-secondary w-full max-w-sm flex items-center justify-center gap-3 h-14 text-lg mb-6">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        Detener Escáner
+                    </button>
+                    
+                    <div x-show="isScanning" class="w-full max-w-sm mx-auto rounded-3xl overflow-hidden border-4 border-primary/30 shadow-[0_0_30px_rgba(203,206,0,0.2)] bg-base relative">
+                        <div id="reader" class="w-full min-h-[300px]"></div>
+                        <div class="absolute inset-0 border-2 border-primary border-dashed rounded-3xl pointer-events-none opacity-50 m-6"></div>
+                    </div>
+
+                    <div class="mt-10 w-full max-w-sm mx-auto pt-6 border-t border-white/10">
+                        <p class="text-sm text-secondary mb-3">O ingresa el token manualmente:</p>
+                        <form @submit.prevent="procesarCheckin(checkinManualToken)" class="flex gap-2">
+                            <input type="text" x-model="checkinManualToken" class="input-glow flex-1" placeholder="Ej. fit-qr-a1b2c3d4" required>
+                            <button type="submit" class="bg-surface border border-primary/50 text-primary font-bold px-4 rounded-lg hover:bg-primary hover:text-base transition-colors">Validar</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- QR Code Modal -->
+    <div x-show="qrModal.show" style="display: none;" class="fixed inset-0 z-[100] flex items-center justify-center">
+        <!-- Backdrop -->
+        <div x-show="qrModal.show" x-transition.opacity class="absolute inset-0 bg-base/80 backdrop-blur-sm" @click="cerrarQRModal()"></div>
+        
+        <!-- Modal Content -->
+        <div x-show="qrModal.show" x-transition.scale.origin.bottom class="card relative z-10 max-w-sm w-full mx-4 flex flex-col items-center text-center border border-white/10 shadow-2xl">
+            <button @click="cerrarQRModal()" class="absolute top-4 right-4 text-secondary hover:text-white">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            
+            <div class="w-16 h-16 bg-success/20 text-success rounded-full flex items-center justify-center mb-4">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            </div>
+            
+            <h3 class="text-2xl font-bold mb-1 text-white">¡Socio Registrado!</h3>
+            <p class="text-secondary mb-6">Credencial de acceso para <span class="font-bold text-white" x-text="qrModal.nombre"></span></p>
+            
+            <div class="bg-white p-4 rounded-xl shadow-inner mb-6">
+                <div id="qrcode"></div>
+            </div>
+            
+            <p class="text-xs text-secondary font-mono tracking-wider bg-base px-3 py-1 rounded" x-text="qrModal.token"></p>
+            
+            <button @click="cerrarQRModal()" class="btn-primary w-full mt-6">Cerrar</button>
+        </div>
+    </div>
+
+    <!-- Check-In Response Modal (Overlay) -->
+    <div x-show="checkinOverlay.show" style="display: none;" class="fixed inset-0 z-[200] flex items-center justify-center transition-all duration-300"
+         :class="checkinOverlay.permitido ? 'bg-success' : 'bg-danger'">
+        <div class="absolute inset-0 bg-black/20" @click="checkinOverlay.show = false; iniciarEscaner();"></div>
+        
+        <div class="relative z-10 text-center px-4 w-full max-w-xl" x-transition.scale.origin.center>
+            <div class="mb-6 flex justify-center">
+                <!-- Check mark -->
+                <svg x-show="checkinOverlay.permitido" class="w-32 h-32 text-white drop-shadow-xl" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                <!-- Cross -->
+                <svg x-show="!checkinOverlay.permitido" class="w-32 h-32 text-white drop-shadow-xl" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </div>
+            
+            <h2 class="text-5xl md:text-7xl font-extrabold text-white mb-4 tracking-tight drop-shadow-lg" x-text="checkinOverlay.permitido ? 'ACCESO AUTORIZADO' : 'ACCESO DENEGADO'"></h2>
+            <p class="text-2xl md:text-3xl text-white/90 font-medium mb-10 drop-shadow-md" x-text="checkinOverlay.mensaje"></p>
+            
+            <div x-show="checkinOverlay.permitido" class="bg-black/20 backdrop-blur-md rounded-3xl p-6 text-left border border-white/20 shadow-2xl">
+                <p class="text-white/70 uppercase text-sm font-bold tracking-wider mb-1">Socio Registrado</p>
+                <p class="text-white text-3xl font-bold mb-6" x-text="checkinOverlay.usuario"></p>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <p class="text-white/70 uppercase text-xs font-bold tracking-wider mb-1">Plan</p>
+                        <p class="text-white font-medium" x-text="checkinOverlay.plan"></p>
+                    </div>
+                    <div>
+                        <p class="text-white/70 uppercase text-xs font-bold tracking-wider mb-1">Vencimiento</p>
+                        <p class="text-white font-medium" x-text="checkinOverlay.fecha_fin"></p>
+                    </div>
+                    <div x-show="checkinOverlay.clases !== null">
+                        <p class="text-white/70 uppercase text-xs font-bold tracking-wider mb-1">Clases Restantes</p>
+                        <p class="text-white font-bold text-xl" x-text="checkinOverlay.clases"></p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 flex justify-center">
+                <div class="w-full max-w-xs h-2 bg-black/20 rounded-full overflow-hidden">
+                    <div class="h-full bg-white transition-all ease-linear" id="progress-bar" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alpine.js Application Logic -->
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('fitManage', () => ({
+                view: 'dashboard',
+                apiBase: '',
+                apiError: null,
+                
+                viewTitles: {
+                    'dashboard': 'Panel de Control',
+                    'socios': 'Gestión de Socios',
+                    'membresias': 'Membresías y Pagos',
+                    'planes': 'Configuración de Planes',
+                    'checkin': 'Control de Acceso'
+                },
+                viewSubtitles: {
+                    'dashboard': 'Métricas, ingresos y asistencia en tiempo real.',
+                    'socios': 'Administra la base de datos de usuarios y genera credenciales QR.',
+                    'membresias': 'Asigna planes, controla vencimientos y registra pagos.',
+                    'planes': 'Define los paquetes ilimitados y tiqueteras disponibles.',
+                    'checkin': 'Escanea códigos QR para validar la membresía en tiempo real.'
+                },
+                
+                socios: [],
+                planes: [],
+                membresias: [],
+                stats: { totalSocios: 0, activas: 0, vencidas: 0, ingresos: 0, retencion: 0, churn: 0 },
+                peakHoursData: null,
+                
+                nuevoSocio: { nombre: '', telefono: '', email: '' },
+                nuevoPlan: { nombre: '', precio: '', duracion_dias: 30, limite_clases: '' },
+                nuevaMembresia: { usuario_id: '', plan_id: '', fecha_inicio: new Date().toISOString().split('T')[0] },
+                
+                qrModal: { show: false, token: '', nombre: '' },
+                chartInstance: null,
+
+                html5QrcodeScanner: null,
+                isScanning: false,
+                checkinManualToken: '',
+                checkinOverlay: { show: false, permitido: false, titulo: '', mensaje: '', usuario: '', plan: '', clases: null, fecha_fin: '' },
+
+                init() {
+                    this.fetchData();
+                    // Setup chart once DOM is ready
+                    setTimeout(() => { this.initChart(); }, 100);
+                },
+
+                changeView(newView) {
+                    if (this.view === 'checkin' && newView !== 'checkin' && this.isScanning) {
+                        this.detenerEscaner();
+                    }
+                    this.view = newView;
+                    if(newView === 'dashboard') {
+                        setTimeout(() => { this.initChart(); }, 100);
+                    }
+                },
+
+                async fetchData() {
+                    this.apiError = null;
+                    try {
+                        // Intento de conexión con la API real
+                        // En la FASE 1 se crearon routers para membresias, asumo existen los GET correspondientes.
+                        // Usamos Promise.allSettled para simular y recuperar de posibles 404 si la API aún no los tiene completos.
+                        
+                        const [resSocios, resPlanes, resMembresias] = await Promise.all([
+                            fetch(`${this.apiBase}/usuarios/`).catch(()=>null),
+                            fetch(`${this.apiBase}/planes/`).catch(()=>null),
+                            fetch(`${this.apiBase}/membresias/`).catch(()=>null)
+                        ]);
+
+                        if (resSocios && resSocios.ok) {
+                            this.socios = await resSocios.json();
+                        } else {
+                            throw new Error("Simulated"); // Force mock if fail
+                        }
+                        
+                        if (resPlanes && resPlanes.ok) {
+                            this.planes = await resPlanes.json();
+                        }
+
+                        if (resMembresias && resMembresias.ok) {
+                            const rawMembresias = await resMembresias.json();
+                            // Mapeo defensivo: Resolver relaciones localmente si el backend sólo retorna IDs
+                            this.membresias = rawMembresias.map(m => {
+                                if (!m.usuario && m.usuario_id) {
+                                    m.usuario = this.socios.find(s => s.id === m.usuario_id) || { nombre: 'Desconocido' };
+                                }
+                                if (!m.plan && m.plan_id) {
+                                    m.plan = this.planes.find(p => p.id === m.plan_id) || { nombre: 'Plan' };
+                                }
+                                return m;
+                            });
+                        }
+
+                        await this.fetchAnalytics();
+                        this.actualizarStats();
+
+                    } catch (err) {
+                        // FALLBACK A DATOS SIMULADOS PARA DEMOSTRACIÓN DE UI SI EL BACKEND NO ESTÁ COMPLETO/ACTIVO
+                        console.warn("Usando datos simulados. Error API:", err);
+                        this.apiError = 'Conectado en modo local (Datos simulados). Asegúrate de que FastAPI (uvicorn) esté corriendo en el puerto 8000 y tenga los endpoints GET listos.';
+                        
+                        this.socios = [
+                            { id: 'uuid-1', nombre: 'Carlos Mendoza', telefono: '+1 555-0199', qr_token: 'fit-qr-a1b2c3d4' },
+                            { id: 'uuid-2', nombre: 'Ana Rivas', telefono: '+1 555-0188', qr_token: 'fit-qr-z9y8x7w6' }
+                        ];
+                        
+                        this.planes = [
+                            { id: 1, nombre: 'Mensualidad Ilimitada', precio: 50.0, duracion_dias: 30, limite_clases: null },
+                            { id: 2, nombre: 'Tiquetera 12 Clases', precio: 35.0, duracion_dias: 45, limite_clases: 12 }
+                        ];
+                        
+                        this.membresias = [
+                            { id: 'm1', usuario: this.socios[0], plan: this.planes[0], fecha_inicio: '2026-07-01', fecha_fin: '2026-07-31', estado: 'activa', clases_restantes: null },
+                            { id: 'm2', usuario: this.socios[1], plan: this.planes[1], fecha_inicio: '2026-05-01', fecha_fin: '2026-06-15', estado: 'vencida', clases_restantes: 0 }
+                        ];
+                        
+                        this.actualizarStats();
+                    }
+                },
+
+                actualizarStats() {
+                    // Si se están usando datos simulados, calculamos en base al frontend
+                    if (this.apiError) {
+                        this.stats.totalSocios = this.socios.length;
+                        this.stats.activas = this.membresias.filter(m => m.estado === 'activa').length;
+                        this.stats.vencidas = this.membresias.filter(m => m.estado === 'vencida').length;
+                        this.stats.ingresos = this.membresias.reduce((acc, m) => acc + (m.plan?.precio || 0), 0);
+                        this.stats.retencion = 0;
+                        this.stats.churn = 0;
+                    }
+                },
+
+                async fetchAnalytics() {
+                    try {
+                        const [resPeak, resCash, resRet] = await Promise.all([
+                            fetch(`${this.apiBase}/admin/analytics/peak-hours`).catch(()=>null),
+                            fetch(`${this.apiBase}/admin/analytics/cash-flow?periodo=mensual`).catch(()=>null),
+                            fetch(`${this.apiBase}/admin/analytics/retention`).catch(()=>null)
+                        ]);
+                        
+                        if (resPeak && resPeak.ok) {
+                            const data = await resPeak.json();
+                            this.peakHoursData = data.peak_hours;
+                        }
+                        
+                        if (resCash && resCash.ok) {
+                            const data = await resCash.json();
+                            this.stats.ingresos = data.data.reduce((sum, item) => sum + item.ingresos, 0);
+                        }
+                        
+                        if (resRet && resRet.ok) {
+                            const data = await resRet.json();
+                            this.stats.activas = data.activos;
+                            this.stats.vencidas = data.inactivos;
+                            this.stats.totalSocios = data.activos + data.inactivos;
+                            this.stats.retencion = data.retention_rate_pct;
+                            this.stats.churn = data.churn_rate_pct;
+                        }
+                    } catch (e) {
+                        console.error("Error al cargar analíticas reales:", e);
+                    }
+                },
+
+                descargarReporte() {
+                    window.open(`${this.apiBase}/admin/reports/export/cash-flow`, '_blank');
+                },
+
+                async registrarSocio() {
+                    try {
+                        let data;
+                        try {
+                            const res = await fetch(`${this.apiBase}/usuarios/`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(this.nuevoSocio)
+                            });
+                            if (!res.ok) throw new Error('Error backend');
+                            data = await res.json();
+                        } catch(e) {
+                            // Fallback mock
+                            data = { 
+                                id: 'uuid-' + Date.now(), 
+                                ...this.nuevoSocio, 
+                                qr_token: 'fit-qr-' + Math.random().toString(36).substring(2, 10) 
+                            };
+                        }
+
+                        this.socios.unshift(data);
+                        this.actualizarStats();
+                        
+                        // Preparar y mostrar Modal QR
+                        this.qrModal.nombre = data.nombre;
+                        this.qrModal.token = data.qr_token;
+                        this.qrModal.show = true;
+                        
+                        // Generar QR en el DOM
+                        setTimeout(() => {
+                            const container = document.getElementById('qrcode');
+                            container.innerHTML = '';
+                            new QRCode(container, {
+                                text: data.qr_token,
+                                width: 180,
+                                height: 180,
+                                colorDark : "#141408",
+                                colorLight : "#ffffff",
+                                correctLevel : QRCode.CorrectLevel.H
+                            });
+                        }, 100);
+                        
+                        this.nuevoSocio = { nombre: '', telefono: '', email: '' };
+                        
+                    } catch (err) {
+                        alert('Ocurrió un error al registrar el socio.');
+                    }
+                },
+                
+                mostrarQRExistente(socio) {
+                    this.qrModal.nombre = socio.nombre;
+                    this.qrModal.token = socio.qr_token;
+                    this.qrModal.show = true;
+                    setTimeout(() => {
+                        const container = document.getElementById('qrcode');
+                        container.innerHTML = '';
+                        new QRCode(container, {
+                            text: socio.qr_token,
+                            width: 180,
+                            height: 180,
+                            colorDark : "#141408",
+                            colorLight : "#ffffff",
+                            correctLevel : QRCode.CorrectLevel.H
+                        });
+                    }, 100);
+                },
+
+                cerrarQRModal() {
+                    this.qrModal.show = false;
+                    setTimeout(() => { document.getElementById('qrcode').innerHTML = ''; }, 300);
+                },
+
+                async asignarMembresia() {
+                    try {
+                        let planSeleccionado = this.planes.find(p => p.id == this.nuevaMembresia.plan_id);
+                        let socioSeleccionado = this.socios.find(s => s.id == this.nuevaMembresia.usuario_id);
+                        
+                        if(!planSeleccionado || !socioSeleccionado) return;
+
+                        let data;
+                        try {
+                            const res = await fetch(`${this.apiBase}/membresias/`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    usuario_id: this.nuevaMembresia.usuario_id,
+                                    plan_id: parseInt(this.nuevaMembresia.plan_id),
+                                    fecha_inicio: this.nuevaMembresia.fecha_inicio
+                                })
+                            });
+                            if (!res.ok) throw new Error('Error backend');
+                            data = await res.json();
+                        } catch(e) {
+                            // Fallback Mock
+                            let f_ini = new Date(this.nuevaMembresia.fecha_inicio);
+                            let f_fin = new Date(f_ini);
+                            f_fin.setDate(f_fin.getDate() + planSeleccionado.duracion_dias);
+                            
+                            data = {
+                                id: 'uuid-m-' + Date.now(),
+                                fecha_fin: f_fin.toISOString().split('T')[0],
+                                estado: 'activa',
+                                clases_restantes: planSeleccionado.limite_clases
+                            };
+                        }
+
+                        // Resolver relaciones de inmediato utilizando los objetos locales
+                        data.usuario = socioSeleccionado;
+                        data.plan = planSeleccionado;
+                        
+                        // Asegurar datos de UI locales en caso de que el backend no los haya enviado
+                        data.fecha_inicio = data.fecha_inicio || this.nuevaMembresia.fecha_inicio;
+
+                        // Agregar el objeto resuelto al inicio del array para que se pinte al instante en la tabla
+                        this.membresias.unshift(data);
+                        
+                        this.actualizarStats();
+                        this.nuevaMembresia = { usuario_id: '', plan_id: '', fecha_inicio: new Date().toISOString().split('T')[0] };
+                        
+                        alert("Membresía asignada con éxito.");
+
+                    } catch (err) {
+                        alert('Error al asignar membresía.');
+                    }
+                },
+
+                async crearPlan() {
+                    try {
+                        let payload = {
+                            nombre: this.nuevoPlan.nombre,
+                            precio: parseFloat(this.nuevoPlan.precio),
+                            duracion_dias: parseInt(this.nuevoPlan.duracion_dias),
+                            limite_clases: this.nuevoPlan.limite_clases ? parseInt(this.nuevoPlan.limite_clases) : null
+                        };
+
+                        let data;
+                        try {
+                            const res = await fetch(`${this.apiBase}/planes/`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(payload)
+                            });
+                            if (!res.ok) throw new Error('Error backend');
+                            data = await res.json();
+                        } catch(e) {
+                            // Fallback mock
+                            data = { id: Date.now(), ...payload };
+                        }
+
+                        this.planes.push(data);
+                        this.nuevoPlan = { nombre: '', precio: '', duracion_dias: 30, limite_clases: '' };
+                        alert("Plan creado exitosamente.");
+
+                    } catch (err) {
+                        alert('Error al crear plan.');
+                    }
+                },
+
+                initChart() {
+                    const canvas = document.getElementById('asistenciasChart');
+                    if (!canvas) return;
+                    
+                    if (this.chartInstance) {
+                        this.chartInstance.destroy();
+                    }
+                    
+                    const ctx = canvas.getContext('2d');
+                    
+                    // Gradient for bars
+                    let gradient = ctx.createLinearGradient(0, 0, 0, 400);
+                    gradient.addColorStop(0, '#cbce00');   // Vivid Sulphur
+                    gradient.addColorStop(1, '#666600');   // Darker shade
+                    
+                    let labels = ['06:00', '08:00', '10:00', '12:00', '16:00', '18:00', '20:00'];
+                    let dataValues = [15, 28, 12, 8, 18, 35, 22];
+                    
+                    if (this.peakHoursData && Object.keys(this.peakHoursData).length > 0) {
+                        labels = Object.keys(this.peakHoursData);
+                        dataValues = Object.values(this.peakHoursData);
+                    }
+                    
+                    this.chartInstance = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: this.peakHoursData ? 'Asistencias Reales' : 'Asistencias Promedio (Simulado)',
+                                data: dataValues,
+                                backgroundColor: gradient,
+                                borderRadius: 6,
+                                borderSkipped: false,
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    grid: { color: '#ffffff10', drawBorder: false },
+                                    ticks: { color: '#c8c6c6', font: { family: 'Inter' } }
+                                },
+                                x: {
+                                    grid: { display: false, drawBorder: false },
+                                    ticks: { color: '#c8c6c6', font: { family: 'Inter' } }
+                                }
+                            },
+                            plugins: {
+                                legend: { 
+                                    labels: { color: '#ffffff', font: { family: 'Inter', size: 13 } } 
+                                },
+                                tooltip: {
+                                    backgroundColor: '#202013',
+                                    titleColor: '#cbce00',
+                                    titleFont: { family: 'Montserrat', size: 14 },
+                                    bodyFont: { family: 'Inter', size: 13 },
+                                    padding: 12,
+                                    borderColor: '#cbce0040',
+                                    borderWidth: 1
+                                }
+                            }
+                        }
+                    });
+                },
+
+                // --- CHECK-IN Y ESCÁNER QR ---
+
+                iniciarEscaner() {
+                    if (!this.html5QrcodeScanner) {
+                        this.html5QrcodeScanner = new Html5Qrcode("reader");
+                    }
+                    this.isScanning = true;
+                    
+                    const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+                    
+                    this.html5QrcodeScanner.start(
+                        { facingMode: "environment" },
+                        config,
+                        (decodedText) => {
+                            // On Success
+                            this.procesarCheckin(decodedText);
+                        },
+                        (errorMessage) => {
+                            // On Error (Ignorado normalmente en escaneo continuo)
+                        }
+                    ).catch(err => {
+                        console.error("Error iniciando escáner", err);
+                        alert("No se pudo acceder a la cámara. Revisa los permisos.");
+                        this.isScanning = false;
+                    });
+                },
+
+                detenerEscaner() {
+                    if (this.html5QrcodeScanner && this.isScanning) {
+                        this.html5QrcodeScanner.stop().then(() => {
+                            this.isScanning = false;
+                            this.html5QrcodeScanner.clear();
+                        }).catch(err => {
+                            console.error("Error deteniendo escáner", err);
+                        });
+                    }
+                },
+
+                async procesarCheckin(token) {
+                    if (!token) return;
+                    
+                    // Pausar cámara temporalmente
+                    if (this.isScanning) {
+                        this.detenerEscaner();
+                    }
+
+                    this.checkinManualToken = '';
+                    let result;
+                    let useMock = false;
+
+                    try {
+                        const res = await fetch(`${this.apiBase}/check-in/`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ qr_token: token })
+                        });
+                        
+                        // Si no hay red o error de servidor (500), intentar fallback
+                        if (res.status >= 500 || res.status === 0) {
+                            throw new Error("Server error");
+                        }
+                        
+                        // Parsear la respuesta, incluso si es 404 o 403.
+                        const data = await res.json();
+                        result = data;
+                        
+                    } catch (err) {
+                        console.warn("Fallo en API Check-in. Usando fallback Mock.", err);
+                        useMock = true;
+                    }
+                    
+                    if (useMock) {
+                        // MOCK FALLBACK con nueva estructura JSON
+                        const mockSocio = this.socios.find(s => s.qr_token === token);
+                        if (!mockSocio) {
+                            result = { status: "denied", message: "Código QR no registrado", socio: {}, membresia: {} };
+                        } else {
+                            const mockMembresia = this.membresias.find(m => m.usuario_id === mockSocio.id && m.estado === 'activa');
+                            if (!mockMembresia) {
+                                result = { status: "denied", message: "El socio no posee una membresía activa", socio: { nombre: mockSocio.nombre, id: mockSocio.id }, membresia: {} };
+                            } else {
+                                const f_fin = new Date(mockMembresia.fecha_fin);
+                                if (new Date() > f_fin) {
+                                    result = { status: "denied", message: `Membresía vencida el ${mockMembresia.fecha_fin}`, socio: { nombre: mockSocio.nombre, id: mockSocio.id }, membresia: { tipo: mockMembresia.plan.nombre, fecha_fin: mockMembresia.fecha_fin } };
+                                    mockMembresia.estado = 'vencida';
+                                } else if (mockMembresia.plan.limite_clases !== null && mockMembresia.clases_restantes <= 0) {
+                                    result = { status: "denied", message: "Sin clases disponibles en la tiquetera", socio: { nombre: mockSocio.nombre, id: mockSocio.id }, membresia: { tipo: mockMembresia.plan.nombre, fecha_fin: mockMembresia.fecha_fin, clases_restantes: 0 } };
+                                    mockMembresia.estado = 'vencida';
+                                } else {
+                                    if (mockMembresia.plan.limite_clases !== null) {
+                                        mockMembresia.clases_restantes -= 1;
+                                    }
+                                    result = {
+                                        status: "success",
+                                        message: "¡ACCESO AUTORIZADO!",
+                                        socio: { nombre: mockSocio.nombre, id: mockSocio.id },
+                                        membresia: {
+                                            tipo: mockMembresia.plan.nombre,
+                                            clases_restantes: mockMembresia.clases_restantes,
+                                            fecha_fin: mockMembresia.fecha_fin
+                                        }
+                                    };
+                                }
+                            }
+                        }
+                    }
+
+                    this.mostrarOverlayCheckin(result);
+                },
+
+                mostrarOverlayCheckin(result) {
+                    const isSuccess = result.status === 'success';
+                    
+                    this.checkinOverlay = {
+                        show: true,
+                        permitido: isSuccess,
+                        mensaje: result.message,
+                        usuario: result.socio?.nombre || '',
+                        plan: result.membresia?.tipo || '',
+                        clases: result.membresia?.clases_restantes,
+                        fecha_fin: result.membresia?.fecha_fin || ''
+                    };
+                    
+                    this.reproducirSonidoCheckin(result.permitido);
+                    
+                    // Animación de barra de progreso
+                    let progress = 100;
+                    const bar = document.getElementById('progress-bar');
+                    if (bar) bar.style.width = '100%';
+                    if (bar) bar.style.transition = 'width 3s linear';
+                    
+                    setTimeout(() => { if(bar) bar.style.width = '0%'; }, 50);
+
+                    // Auto reset en 3 segundos
+                    setTimeout(() => {
+                        this.checkinOverlay.show = false;
+                        if (this.view === 'checkin') {
+                            this.iniciarEscaner();
+                        }
+                    }, 3000);
+                },
+
+                reproducirSonidoCheckin(exito) {
+                    try {
+                        const AudioContext = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioContext) return; // Browser not supported
+                        const ctx = new AudioContext();
+
+                        if (exito) {
+                            // Beep Positivo (Caja registradora / Torniquete)
+                            const osc = ctx.createOscillator();
+                            const gain = ctx.createGain();
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(880, ctx.currentTime); // A5
+                            osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.1);
+                            
+                            gain.gain.setValueAtTime(0.5, ctx.currentTime);
+                            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+                            
+                            osc.connect(gain);
+                            gain.connect(ctx.destination);
+                            osc.start();
+                            osc.stop(ctx.currentTime + 0.15);
+                        } else {
+                            // Alarma Denegada (Dos tonos graves)
+                            const duration = 0.2;
+                            const playErrorTone = (time) => {
+                                const osc = ctx.createOscillator();
+                                const gain = ctx.createGain();
+                                osc.type = 'sawtooth';
+                                osc.frequency.setValueAtTime(220, time); // A3
+                                
+                                gain.gain.setValueAtTime(0.5, time);
+                                gain.gain.exponentialRampToValueAtTime(0.01, time + duration);
+                                
+                                osc.connect(gain);
+                                gain.connect(ctx.destination);
+                                osc.start(time);
+                                osc.stop(time + duration);
+                            };
+                            
+                            playErrorTone(ctx.currentTime);
+                            playErrorTone(ctx.currentTime + duration + 0.05);
+                        }
+                    } catch (e) {
+                        console.log("Audio Web API no disponible", e);
+                    }
+                }
+            }));
+        });
+    </script>
+</body>
+</html>

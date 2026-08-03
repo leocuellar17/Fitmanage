@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+sqlmodel
+pydantic[email]
+aiofiles
+apscheduler
+psycopg2-binary
+python-dotenv
+pytz
+python-jose[cryptography]
+passlib[bcrypt]
+fastapi-mail
+jinja2
+transitions
+cryptography
