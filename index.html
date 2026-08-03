@@ -647,10 +647,18 @@
                         if (this.token) {
                             options.headers = { ...options.headers, 'Authorization': `Bearer ${this.token}` };
                         }
-                        const r = await fetch(url, options);
+                        // Prevenir barras dobles accidentales
+                        const cleanUrl = url.replace(/([^:]\/)\/+/g, "$1");
+                        const r = await fetch(cleanUrl, options);
+                        
+                        if (r.status === 401) {
+                            this.logout();
+                            return null;
+                        }
+                        
                         if (!r.ok) {
                             const errText = await r.text();
-                            console.log("Error API Completo:", { status: r.status, url: url, response: errText });
+                            console.log("Error API Completo:", { status: r.status, url: cleanUrl, response: errText });
                         }
                         return r;
                     } catch (e) {
@@ -682,10 +690,13 @@
                             this.safeFetch(`${this.apiBase}/membresias/`)
                         ]);
 
-                        if (resSocios && resSocios.ok) {
+                        // Si resSocios es null, pudo ser un 401 que ya deslogueó al usuario, abortamos.
+                        if (!resSocios) return;
+
+                        if (resSocios.ok) {
                             this.socios = await resSocios.json();
                         } else {
-                            throw new Error("Simulated"); // Force mock if fail
+                            throw new Error(`Error ${resSocios.status} en usuarios`);
                         }
                         
                         if (resPlanes && resPlanes.ok) {
@@ -1056,12 +1067,17 @@
                     let useMock = false;
 
                     try {
-                        const res = await fetch(`${this.apiBase}/check-in/`, {
+                        const res = await this.safeFetch(`${this.apiBase}/check-in/`, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({ qr_token: token })
                         });
                         
+                        if (res.status === 401) {
+                            this.logout();
+                            return;
+                        }
+
                         // Si no hay red o error de servidor (500), intentar fallback
                         if (res.status >= 500 || res.status === 0) {
                             throw new Error("Server error");
