@@ -7,7 +7,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import create_db_and_tables, engine
-from app.routers import usuarios, planes, membresias, checkin, jobs, notifications, analytics, reports, auth as router_auth
+from app.routers import usuarios, planes, membresias, checkin, jobs, notifications, analytics, reports, asistencias, auth as router_auth
 from app.routers.jobs import scheduler, configurar_tareas
 from app.core import auth as core_auth
 from app.models import Usuario
@@ -109,6 +109,11 @@ app.include_router(jobs.router, dependencies=[Depends(core_auth.get_current_user
 app.include_router(notifications.router, dependencies=[Depends(core_auth.get_current_user)])
 app.include_router(analytics.router, dependencies=[Depends(core_auth.get_current_user)])
 app.include_router(reports.router, dependencies=[Depends(core_auth.get_current_user)])
+app.include_router(asistencias.router, dependencies=[Depends(core_auth.get_current_user)])
+
+@app.get("/health", tags=["Health"])
+def health_check():
+    return {"status": "ok"}
 
 # ── Dashboard SPA ────────────────────────────
 @app.get("/", response_class=HTMLResponse, tags=["Admin Dashboard"])

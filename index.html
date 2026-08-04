@@ -759,14 +759,14 @@
                 async fetchAnalytics() {
                     try {
                         const [resPeak, resCash, resRet] = await Promise.all([
-                            this.safeFetch(`${this.apiBase}/admin/analytics/peak-hours`),
+                            this.safeFetch(`${this.apiBase}/asistencias/horas-pico`),
                             this.safeFetch(`${this.apiBase}/admin/analytics/cash-flow?periodo=mensual`),
                             this.safeFetch(`${this.apiBase}/admin/analytics/retention`)
                         ]);
                         
                         if (resPeak && resPeak.ok) {
                             const data = await resPeak.json();
-                            this.peakHoursData = data.peak_hours;
+                            this.peakHoursData = data; // Array: [{"hora": 6, "total": 15}, ...]
                         }
                         
                         if (resCash && resCash.ok) {
@@ -964,12 +964,16 @@
                     gradient.addColorStop(0, '#cbce00');   // Vivid Sulphur
                     gradient.addColorStop(1, '#666600');   // Darker shade
                     
-                    let labels = ['06:00', '08:00', '10:00', '12:00', '16:00', '18:00', '20:00'];
-                    let dataValues = [15, 28, 12, 8, 18, 35, 22];
+                    let labels = [];
+                    let dataValues = [];
                     
-                    if (this.peakHoursData && Object.keys(this.peakHoursData).length > 0) {
-                        labels = Object.keys(this.peakHoursData);
-                        dataValues = Object.values(this.peakHoursData);
+                    if (this.peakHoursData && this.peakHoursData.length > 0) {
+                        labels = this.peakHoursData.map(item => `${item.hora.toString().padStart(2, '0')}:00`);
+                        dataValues = this.peakHoursData.map(item => item.total);
+                    } else {
+                        // Fallback simulado solo si no hay datos del backend
+                        labels = ['06:00', '08:00', '10:00', '12:00', '16:00', '18:00', '20:00'];
+                        dataValues = [15, 28, 12, 8, 18, 35, 22];
                     }
                     
                     this.chartInstance = new Chart(ctx, {
@@ -977,7 +981,7 @@
                         data: {
                             labels: labels,
                             datasets: [{
-                                label: this.peakHoursData ? 'Asistencias Reales' : 'Asistencias Promedio (Simulado)',
+                                label: (this.peakHoursData && this.peakHoursData.length > 0) ? 'Asistencias Reales' : 'Asistencias Promedio (Simulado)',
                                 data: dataValues,
                                 backgroundColor: gradient,
                                 borderRadius: 6,
